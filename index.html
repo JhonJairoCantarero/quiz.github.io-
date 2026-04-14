@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz — Inteligencia Artificial</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f4f0; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+    .quiz-wrap { background: #fff; border-radius: 16px; border: 1px solid #e0dfd8; max-width: 680px; width: 100%; padding: 2rem; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .q-label { font-size: 12px; color: #888780; letter-spacing: 0.05em; }
+    .ai-badge { font-size: 11px; background: #EEEDFE; color: #3C3489; padding: 3px 10px; border-radius: 99px; }
+    .progress-bar-bg { background: #e0dfd8; border-radius: 99px; height: 6px; margin-bottom: 1.5rem; }
+    .progress-bar-fill { background: #534AB7; height: 6px; border-radius: 99px; transition: width 0.4s ease; }
+    .q-text { font-size: 18px; font-weight: 500; color: #1a1a18; line-height: 1.5; margin-bottom: 1.5rem; }
+    .options-grid { display: flex; flex-direction: column; gap: 10px; }
+    .opt-btn { background: #fff; border: 1px solid #ccccc5; border-radius: 12px; padding: 14px 18px; text-align: left; font-size: 15px; color: #1a1a18; cursor: pointer; transition: background 0.15s, border-color 0.15s; line-height: 1.4; font-family: inherit; }
+    .opt-btn:hover:not(:disabled) { background: #f5f4f0; border-color: #888780; }
+    .opt-btn.correct { background: #EAF3DE; border: 2px solid #639922; color: #27500A; }
+    .opt-btn.wrong   { background: #FCEBEB; border: 2px solid #A32D2D; color: #501313; }
+    .opt-btn:disabled { cursor: default; }
+    .feedback-box { margin-top: 1rem; padding: 14px 16px; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+    .feedback-correct { background: #EAF3DE; color: #27500A; border: 1px solid #639922; }
+    .feedback-wrong   { background: #FCEBEB; color: #501313; border: 1px solid #A32D2D; }
+    .next-btn { margin-top: 1.25rem; padding: 12px 28px; background: #fff; border: 1px solid #ccccc5; border-radius: 8px; font-size: 15px; color: #1a1a18; cursor: pointer; font-family: inherit; }
+    .next-btn:hover { background: #f5f4f0; }
+    .score-card { text-align: center; padding: 2rem 1rem; }
+    .score-big { font-size: 56px; font-weight: 500; color: #534AB7; line-height: 1; }
+    .score-sub { font-size: 15px; color: #888780; margin-top: 8px; }
+    .score-msg { font-size: 17px; font-weight: 500; color: #1a1a18; margin: 1.5rem 0 0.5rem; }
+    .score-detail { font-size: 14px; color: #888780; margin-bottom: 1.5rem; }
+    .restart-btn { padding: 12px 32px; background: #534AB7; border: none; border-radius: 8px; font-size: 15px; color: #EEEDFE; cursor: pointer; font-family: inherit; }
+    .restart-btn:hover { background: #3C3489; }
+    .header { text-align: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e0dfd8; }
+    .header h1 { font-size: 22px; font-weight: 500; color: #1a1a18; margin-bottom: 6px; }
+    .header p { font-size: 14px; color: #888780; }
+  </style>
+</head>
+<body>
+<div class="quiz-wrap">
+  <div class="header">
+    <h1>Quiz — Inteligencia Artificial</h1>
+    <p>Nivel universitario · 10 preguntas · Retroalimentación inmediata</p>
+  </div>
+  <div id="quiz-area"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "¿Cuál es la definición más precisa de Inteligencia Artificial?",
+    opts: [
+      "Software que piensa y siente como un ser humano",
+      "Sistemas computacionales capaces de realizar tareas que normalmente requieren inteligencia humana",
+      "Robots autónomos que reemplazan completamente el trabajo humano",
+      "Bases de datos muy grandes con información organizada"
+    ],
+    ans: 1,
+    exp: "La IA se define como la capacidad de sistemas computacionales de realizar tareas que típicamente requieren inteligencia humana: razonar, aprender, percibir o resolver problemas. No implica conciencia ni emociones."
+  },
+  {
+    q: "¿Qué tipo de aprendizaje automático usa datos etiquetados (con respuestas correctas) para entrenar un modelo?",
+    opts: [
+      "Aprendizaje no supervisado",
+      "Aprendizaje por refuerzo",
+      "Aprendizaje supervisado",
+      "Aprendizaje profundo"
+    ],
+    ans: 2,
+    exp: "El aprendizaje supervisado entrena modelos con datos etiquetados (input + respuesta correcta). El no supervisado encuentra patrones sin etiquetas; el por refuerzo aprende mediante recompensas y penalizaciones."
+  },
+  {
+    q: "Un modelo de lenguaje como ChatGPT comete errores que parecen creíbles pero son incorrectos. ¿Cómo se llama este fenómeno?",
+    opts: [
+      "Overfitting",
+      "Sesgo algorítmico",
+      "Alucinación de la IA",
+      "Sobreentrenamiento"
+    ],
+    ans: 2,
+    exp: "Se llama 'alucinación' cuando un modelo genera información falsa o inventada con total confianza. Es una de las razones por las que siempre se debe verificar el contenido generado por IA con fuentes confiables."
+  },
+  {
+    q: "¿Cuál de los siguientes es un ejemplo de uso ético de la IA en la educación universitaria?",
+    opts: [
+      "Usar IA para escribir y entregar un ensayo como si fuera propio",
+      "Usar IA para estructurar ideas y luego desarrollarlas con pensamiento crítico propio",
+      "Copiar respuestas de IA en exámenes sin indicarlo",
+      "Reemplazar completamente las fuentes académicas con respuestas de IA"
+    ],
+    ans: 1,
+    exp: "El uso ético implica que la IA es una herramienta de apoyo, no un sustituto del pensamiento propio. Usarla para organizar ideas, revisar borradores o explorar enfoques es válido, siempre indicando su participación."
+  },
+  {
+    q: "¿Qué significa que un algoritmo de IA tenga 'sesgo'?",
+    opts: [
+      "Que es demasiado lento para procesar datos",
+      "Que produce resultados que favorecen o discriminan grupos por patrones en sus datos de entrenamiento",
+      "Que solo funciona con un tipo de sistema operativo",
+      "Que no puede aprender datos nuevos después de entrenarlos"
+    ],
+    ans: 1,
+    exp: "El sesgo algorítmico ocurre cuando los datos de entrenamiento reflejan prejuicios humanos o históricos, y el modelo los reproduce o amplifica. Es un problema ético mayor en sistemas de contratación, justicia o salud."
+  },
+  {
+    q: "¿Qué diferencia principalmente al Machine Learning (ML) de la IA tradicional basada en reglas?",
+    opts: [
+      "El ML requiere más electricidad para funcionar",
+      "El ML solo funciona con imágenes, no con texto",
+      "El ML aprende patrones a partir de datos sin necesidad de reglas explícitas programadas",
+      "El ML fue inventado antes que la IA convencional"
+    ],
+    ans: 2,
+    exp: "La IA tradicional sigue reglas escritas por programadores ('si X entonces Y'). El Machine Learning, en cambio, aprende patrones directamente de los datos, sin necesidad de que un humano defina cada regla."
+  },
+  {
+    q: "¿Cuál de estas afirmaciones sobre los modelos generativos de IA es FALSA?",
+    opts: [
+      "Pueden generar texto, imágenes, audio y video",
+      "Son entrenados con grandes cantidades de datos",
+      "Comprenden el mundo de la misma forma que los humanos",
+      "Pueden ser utilizados con fines creativos y educativos"
+    ],
+    ans: 2,
+    exp: "Los modelos de IA no 'comprenden' en sentido cognitivo o subjetivo. Procesan patrones estadísticos en datos. Esta distinción es fundamental para entender sus limitaciones y no sobreestimar sus capacidades."
+  },
+  {
+    q: "En el contexto de la IA, ¿qué son los 'datos de entrenamiento'?",
+    opts: [
+      "Los manuales de instrucciones del software",
+      "El conjunto de ejemplos con los que un modelo aprende a realizar su tarea",
+      "Los servidores físicos donde se aloja la IA",
+      "Las actualizaciones de seguridad del sistema"
+    ],
+    ans: 1,
+    exp: "Los datos de entrenamiento son los ejemplos (textos, imágenes, conversaciones, etc.) que se le muestran al modelo para que aprenda patrones. Su calidad y diversidad determinan en gran parte el comportamiento del modelo."
+  },
+  {
+    q: "Según organismos como la UNESCO, ¿cuál es un principio clave para el uso responsable de la IA?",
+    opts: [
+      "Que la IA tome decisiones sin intervención humana para ser más eficiente",
+      "Que los sistemas de IA sean transparentes, explicables y respetuosos de los derechos humanos",
+      "Que solo las grandes empresas tecnológicas puedan desarrollar IA",
+      "Que la IA reemplace los sistemas de educación tradicionales"
+    ],
+    ans: 1,
+    exp: "La UNESCO promueve que la IA sea transparente, inclusiva, responsable y respetuosa de los derechos humanos. La supervisión humana y la explicabilidad de los sistemas son pilares de una IA ética."
+  },
+  {
+    q: "¿Qué es el 'Procesamiento del Lenguaje Natural' (PLN o NLP)?",
+    opts: [
+      "Un método para traducir idiomas manualmente",
+      "La rama de la IA que permite a las máquinas entender, generar e interpretar lenguaje humano",
+      "Un protocolo de red para comunicar computadoras",
+      "Un software para corregir ortografía en documentos"
+    ],
+    ans: 1,
+    exp: "El PLN (NLP en inglés) es la rama de la IA que estudia cómo las máquinas procesan e interpretan el lenguaje humano. Es la tecnología detrás de asistentes virtuales, traductores automáticos y modelos como ChatGPT."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+const shuffled = [...questions].sort(() => Math.random() - 0.5);
+
+function render() {
+  const area = document.getElementById('quiz-area');
+  if (current >= shuffled.length) { renderResult(area); return; }
+  const q = shuffled[current];
+  const pct = Math.round((current / shuffled.length) * 100);
+  area.innerHTML = `
+    <div class="top-bar">
+      <span class="q-label">Pregunta ${current + 1} de ${shuffled.length}</span>
+      <span class="ai-badge">IA Universitaria</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="q-text">${q.q}</div>
+    <div class="options-grid">
+      ${q.opts.map((o, i) => `<button class="opt-btn" onclick="pick(${i})">${o}</button>`).join('')}
+    </div>
+    <div id="feedback"></div>
+    <div id="next-wrap"></div>
+  `;
+  answered = false;
+}
+
+function pick(i) {
+  if (answered) return;
+  answered = true;
+  const q = shuffled[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[q.ans].classList.add('correct');
+  const ok = i === q.ans;
+  if (!ok) btns[i].classList.add('wrong');
+  else score++;
+  document.getElementById('feedback').innerHTML = `
+    <div class="feedback-box ${ok ? 'feedback-correct' : 'feedback-wrong'}">
+      <strong>${ok ? '¡Correcto!' : 'Incorrecto.'}</strong> ${q.exp}
+    </div>`;
+  document.getElementById('next-wrap').innerHTML = `
+    <button class="next-btn" onclick="next()">${current + 1 < shuffled.length ? 'Siguiente pregunta →' : 'Ver resultados →'}</button>`;
+}
+
+function next() { current++; render(); }
+
+function renderResult(area) {
+  const pct = Math.round((score / shuffled.length) * 100);
+  const msgs = [
+    [90, '¡Excelente dominio del tema!', 'Tienes una comprensión sólida de los fundamentos de la IA.'],
+    [70, '¡Muy buen desempeño!', 'Dominas la mayoría de los conceptos. Repasa los que fallaste.'],
+    [50, 'Desempeño aceptable.', 'Hay conceptos clave que vale la pena reforzar antes del examen.'],
+    [0,  'Necesitas repasar más.', 'Te recomendamos revisar los fundamentos de IA con fuentes adicionales.']
+  ];
+  const [, msg, detail] = msgs.find(([t]) => pct >= t);
+  area.innerHTML = `
+    <div class="score-card">
+      <div class="score-big">${score}/${shuffled.length}</div>
+      <div class="score-sub">${pct}% de respuestas correctas</div>
+      <div class="score-msg">${msg}</div>
+      <div class="score-detail">${detail}</div>
+      <button class="restart-btn" onclick="restart()">Reintentar quiz</button>
+    </div>`;
+}
+
+function restart() {
+  current = 0; score = 0;
+  shuffled.splice(0, shuffled.length, ...[...questions].sort(() => Math.random() - 0.5));
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
